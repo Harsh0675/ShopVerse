@@ -1,0 +1,31 @@
+name: iOS build check
+on:
+  push:
+    branches: [temp/ios-check]
+permissions:
+  contents: read
+env:
+  RELEASE_VERSION: v8.0.0
+  API_BASE_URL: ${{ vars.API_BASE_URL }}
+jobs:
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate missing Flutter platform projects
+        run: flutter create --platforms=ios .
+      - run: flutter pub get
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=${API_BASE_URL}
+      - name: Package iOS
+        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app ShopVerse-${RELEASE_VERSION}-ios-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: mobile/ShopVerse-${{ env.RELEASE_VERSION }}-ios-unsigned.zip
