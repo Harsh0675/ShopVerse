@@ -100,10 +100,7 @@ ShopVerse/
 │   │   ├── features/          # Feature modules such as cart
 │   │   ├── catalog.dart        # Product catalog
 │   │   └── main.dart           # Application UI and navigation
-│   ├── android/                # Android platform project
-│   ├── windows/                # Windows platform project
-│   ├── linux/                  # Linux platform project
-│   └── macos/                  # macOS platform project
+│   └── test/                   # Flutter tests
 ├── backend/                    # Node.js REST API
 │   └── src/server.js           # API server
 ├── .github/workflows/          # CI/CD workflows
@@ -121,10 +118,22 @@ ShopVerse/
 
 ### 1. Start the backend
 
+With Docker (starts PostgreSQL, loads the SQL in `backend/db/`, and runs the API):
+
 ```bash
 cd backend
+docker compose up --build
+```
+
+Or with your own PostgreSQL:
+
+```bash
+cd backend
+cp .env.example .env        # then edit the values
+psql "<your-database-url>" -f db/schema.sql
+psql "<your-database-url>" -f db/seed.sql
 npm install
-node src/server.js
+npm start
 ```
 
 The API listens on port `4000` by default.
@@ -133,6 +142,7 @@ The API listens on port `4000` by default.
 
 ```bash
 cd mobile
+flutter create .            # platform folders are not committed; generate them once
 flutter pub get
 flutter run
 ```
@@ -156,6 +166,22 @@ curl http://localhost:4000/api/health
 ```
 
 A successful response confirms that the backend is reachable and ready for the Flutter application.
+
+## ⚙️ Backend security configuration
+
+| Variable | Purpose | Default if unset |
+|---|---|---|
+| `JWT_SECRET` | Signs and verifies login tokens. **Always set a long random value in production.** | `dev-secret` (insecure) |
+| `CORS_ORIGIN` | Origin allowed to call the API from a browser | `*` (any origin) |
+| `DATABASE_URL` | PostgreSQL connection string | none |
+| `PORT` | Port the API listens on | `4000` |
+
+The `docker-compose.yml` file ships with placeholder database and JWT values for local use only; change them before deploying.
+
+Request limits:
+
+- JSON request bodies are limited to 1 MB.
+- Requests under `/api/` are limited to 120 per minute per IP address. The counter is kept in memory, so it resets on restart and is not shared between instances.
 
 ## 🧪 Quality & CI
 
